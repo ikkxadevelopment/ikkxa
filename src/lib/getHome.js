@@ -203,7 +203,7 @@ export async function getCategoryProducts({ slug, lang, country, page = 1, pagin
     sort: "newest",
     paginate: String(paginate),
     page: String(page),
-    price: '{"min":0,"max":899}',
+    // No price filter: the listing must not hide products above a fixed price.
     type: "",
     route: "product.by.category",
     lang,
@@ -220,7 +220,6 @@ export async function getTagProducts({ tag, lang, country, page = 1, paginate = 
     sort,
     paginate: String(paginate),
     page: String(page),
-    price: '{"min":0,"max":899}',
     type: "",
     route: "all.products",
     lang,

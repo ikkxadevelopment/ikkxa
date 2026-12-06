@@ -3,12 +3,17 @@ import { getTagProducts } from "@/lib/getHome";
 import { getTagArchive, MIN_TAG_PRODUCTS } from "@/config/tagArchives";
 import Products from "@/widgets/Products";
 import { notFound } from "next/navigation";
+import { SITE_URL } from "@/lib/seo";
 
-// generateMetadata (for the product total) and the page (for the first 24
-// products) are served by the same backend call: one lookup per request.
-const loadTag = cache((tag, locale, country) =>
-  getTagProducts({ tag, lang: locale, country, paginate: 24 })
+const PER_PAGE = 24;
+
+// generateMetadata (for the product total) and the page (for its 24 products)
+// are served by the same backend call: one lookup per request.
+const loadTag = cache((tag, locale, country, page) =>
+  getTagProducts({ tag, lang: locale, country, page, paginate: PER_PAGE })
 );
+
+const pageNumber = (searchParams) => Math.max(1, parseInt(searchParams?.page, 10) || 1);
 
 // A tag archive is indexable only if it is on the curated allowlist AND has
 // enough products — the DEV-00 guardrail (no backend indexable flag exists).
@@ -16,19 +21,21 @@ function isIndexable(archive, total) {
   return archive.allowlisted && (total ?? 0) >= MIN_TAG_PRODUCTS;
 }
 
-export async function generateMetadata({ params: { lang, tag } }) {
+export async function generateMetadata({ params: { lang, tag }, searchParams }) {
   const [locale, country] = lang.split("-");
+  const page = pageNumber(searchParams);
   const archive = getTagArchive(tag);
-  const data = await loadTag(tag, locale, country);
+  const data = await loadTag(tag, locale, country, page);
   const total = data?.results?.products?.total ?? 0;
   const index = isIndexable(archive, total);
 
   return {
-    title: archive.title,
+    title: `${archive.title}${page > 1 ? ` - ${locale === "ar" ? "صفحة" : "Page"} ${page}` : ""}`,
     description: archive.description,
-    metadataBase: new URL("https://www.ikkxa.com"),
+    metadataBase: new URL(SITE_URL),
     alternates: {
-      canonical: `https://www.ikkxa.com/${lang}/collections/${tag}`,
+      // Each ?page=N is its own canonical page (it lists different products).
+      canonical: `${SITE_URL}/${lang}/collections/${tag}${page > 1 ? `?page=${page}` : ""}`,
       languages: {
         [`en-${country}`]: `/en-${country}/collections/${tag}`,
         [`ar-${country}`]: `/ar-${country}/collections/${tag}`,
@@ -39,17 +46,25 @@ export async function generateMetadata({ params: { lang, tag } }) {
   };
 }
 
-export default async function TagArchivePage({ params: { lang, tag } }) {
+export default async function TagArchivePage({ params: { lang, tag }, searchParams }) {
   const [locale, country] = lang.split("-");
+  const page = pageNumber(searchParams);
   const archive = getTagArchive(tag);
-  const data = await loadTag(tag, locale, country);
+  const data = await loadTag(tag, locale, country, page);
   const products = data?.results?.products?.data || [];
   const total = data?.results?.products?.total ?? 0;
 
-  // Empty tag → 404 rather than a thin, empty archive.
-  if (total === 0) return notFound();
+  // Empty tag → 404 rather than a thin, empty archive. Same for a page number
+  // past the last page.
+  if (total === 0 || (page > 1 && products.length === 0)) return notFound();
 
-  const base = `https://www.ikkxa.com/${lang}`;
+  // Filtered/sorted views are built in the browser (and disallowed in
+  // robots.txt); only the default listing is server-rendered.
+  const hasFilters = ["sort", "priceMin", "priceMax", "product_category", "sub_category", "type"].some(
+    (k) => searchParams?.[k] !== undefined
+  );
+
+  const base = `${SITE_URL}/${lang}`;
 
   const breadcrumbLd = {
     "@context": "https://schema.org",
@@ -69,13 +84,13 @@ export default async function TagArchivePage({ params: { lang, tag } }) {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: archive.name,
-    url: `${base}/collections/${tag}`,
+    url: `${base}/collections/${tag}${page > 1 ? `?page=${page}` : ""}`,
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: total,
-      itemListElement: products.slice(0, 24).map((p, i) => ({
+      itemListElement: products.slice(0, PER_PAGE).map((p, i) => ({
         "@type": "ListItem",
-        position: i + 1,
+        position: (page - 1) * PER_PAGE + i + 1,
         url: `${base}/products/${p?.slug}`,
         name: p?.product_name,
       })),
@@ -109,7 +124,14 @@ export default async function TagArchivePage({ params: { lang, tag } }) {
         )}
       </div>
 
-      <Products slug={tag} initialData={data} />
+      {/* basePath turns on the plain page links (?page=2, 3 ...) that let
+          crawlers reach every product, not only the first 24. */}
+      <Products
+        slug={tag}
+        initialData={hasFilters ? undefined : data}
+        initialPage={hasFilters ? 1 : page}
+        basePath={`/${lang}/collections/${tag}`}
+      />
     </main>
   );
 }

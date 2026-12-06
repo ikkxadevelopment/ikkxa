@@ -10,6 +10,18 @@ import { useLocale } from "next-intl";
 
 // const fetcher = (url) => axios.get(url).then((res) => res.data);
 
+// Address parameters that describe the filters (everything else — page,
+// utm_*, gclid ... — is left alone).
+const FILTER_PARAMS = ["sort", "priceMin", "priceMax", "q", "product_category", "sub_category", "type"];
+
+// The filter part of a query string, in a fixed order, so two addresses can be
+// compared whatever order their parameters are in.
+const filterQuery = (params) => {
+  const out = new URLSearchParams();
+  FILTER_PARAMS.forEach((key) => params.getAll(key).forEach((value) => out.append(key, value)));
+  return out.toString();
+};
+
 const useProducts = ({ slug, initialData, initialPage = 1 }) => {
   const pathname=usePathname()
   const lang = useLocale();
@@ -18,19 +30,6 @@ const useProducts = ({ slug, initialData, initialPage = 1 }) => {
   const isAllProducts = pathname?.includes("products")
   const isTagPage = pathname?.includes("collections")
   const router = useRouter();
-  const [sliderValue, setSliderValue] = useState([0, 899]);
-  const [filters, setFilters] = useState({
-    ...(isSearchPage  ? { q: "" } : {  }),
-    sort: "newest",
-    minPrice: 0,
-    maxPrice: 899,
-    attribute_value_id: [],
-    child_category:[],
-    type:""
-  });
-  const [tempFilters, setTempFilters] = useState(filters);
-  const [debouncedMinPrice] = useDebounce(filters.minPrice, 300);
-  const [debouncedMaxPrice] = useDebounce(filters.maxPrice, 300);
   const searchParams = useSearchParams();
   const initialFilters = {
     ...(isSearchPage  ? { q: "" } : { }),
@@ -42,19 +41,47 @@ const useProducts = ({ slug, initialData, initialPage = 1 }) => {
     type:""
   };
 
+  // The address is the source of truth: these are the filters it describes,
+  // with everything it does not mention at its default.
+  const filtersFromQuery = () => {
+    const next = { ...initialFilters };
+    const ids = (key) =>
+      searchParams.getAll(key).map((id) => parseInt(id, 10)).filter(Number.isFinite);
+    const sort = searchParams.get("sort");
+    const minPrice = parseInt(searchParams.get("priceMin"), 10);
+    const maxPrice = parseInt(searchParams.get("priceMax"), 10);
+    const type = searchParams.get("type");
+    if (sort) next.sort = sort;
+    if (Number.isFinite(minPrice)) next.minPrice = minPrice;
+    if (Number.isFinite(maxPrice)) next.maxPrice = maxPrice;
+    next.attribute_value_id = ids("product_category");
+    next.child_category = ids("sub_category");
+    if (isSearchPage) next.q = searchParams.get("q") || "";
+    if (type) next.type = type;
+    return next;
+  };
+
+  // Read once, on the first render (server and browser see the same address),
+  // so a filtered address shows its filters at once.
+  const [filters, setFilters] = useState(filtersFromQuery);
+  const [sliderValue, setSliderValue] = useState([filters.minPrice, filters.maxPrice]);
+  const [tempFilters, setTempFilters] = useState(filters);
+  const [debouncedMinPrice] = useDebounce(filters.minPrice, 300);
+  const [debouncedMaxPrice] = useDebounce(filters.maxPrice, 300);
+
   const createQueryParams = (filters) => {
     const searchParams = new URLSearchParams();
 
     if (filters?.sort !== initialFilters.sort) {
       searchParams.set("sort", filters?.sort);
     }
-    if (filters?.minPrice !== initialFilters.minPrice) {
+    if (Number(filters?.minPrice) !== initialFilters.minPrice) {
       searchParams.set("priceMin", filters?.minPrice);
     }
-    if (filters?.maxPrice !== initialFilters.maxPrice) {
+    if (Number(filters?.maxPrice) !== initialFilters.maxPrice) {
       searchParams.set("priceMax", filters?.maxPrice);
     }
-    if (filters?.q !=="" && isSearchPage) {
+    if (isSearchPage && filters?.q) {
       searchParams.set("q", filters?.q);
     }
     if (filters?.attribute_value_id?.length > 0) {
@@ -75,67 +102,38 @@ const useProducts = ({ slug, initialData, initialPage = 1 }) => {
     return searchParams.toString();
   };
 
+  // Filters → address, only when a filter really changed. This used to
+  // navigate on every page load as well, which dropped ?page=N (and
+  // ad-tracking parameters) from the address, asked the server for the page a
+  // second time and added a useless step to the Back button.
   useEffect(() => {
-    const queryParams = createQueryParams(filters);
-    router.push(`${window.location.pathname}?${queryParams}`, undefined, {
-      shallow: true,
+    const target = new URLSearchParams(createQueryParams(filters));
+    const current = new URLSearchParams(window.location.search);
+    if (filterQuery(target) === filterQuery(current)) return;
+
+    // Keep unrelated parameters; a changed filter restarts from the first page.
+    const next = new URLSearchParams();
+    current.forEach((value, key) => {
+      if (key !== "page" && !FILTER_PARAMS.includes(key)) next.append(key, value);
     });
+    target.forEach((value, key) => next.append(key, value));
+    const query = next.toString();
+    router.push(`${window.location.pathname}${query ? `?${query}` : ""}`);
   }, [filters, router]);
 
-  const updateFiltersFromQuery = () => {
-    const newFilters = { ...filters };
-    const sort = searchParams.get("sort");
-    const minPrice = searchParams.get("priceMin");
-    const maxPrice = searchParams.get("priceMax");
-    const attributeValues = searchParams.getAll("product_category");
-    const childValues = searchParams.getAll("sub_category");
-    const type = searchParams.get("type"); 
-    const q=searchParams.getAll("q")
-    if (sort) newFilters.sort = sort;
-    if (minPrice && maxPrice) {
-      newFilters.minPrice = parseInt(minPrice);
-      newFilters.maxPrice = parseInt(maxPrice);
-    }
-
-    if (attributeValues?.length > 0) {
-      newFilters.attribute_value_id = attributeValues.map((id) =>
-        parseInt(id, 10)
-      );
-    } else {
-      newFilters.attribute_value_id = [];
-    }
-
-    if (childValues?.length > 0) {
-      newFilters.child_category = childValues.map((id) =>
-        parseInt(id, 10)
-      );
-    } else {
-      newFilters.child_category = [];
-    }
-    if(q){
-      newFilters.q = q;
-    }
-    if (type) {  // Add this check
-      newFilters.type = type;
-    }
-
-
-    setFilters(newFilters);
-    setSliderValue([newFilters.minPrice, newFilters.maxPrice]);
-  };
-
+  // Address → filters (Back/Forward, or a link that changes the query). The
+  // filters are replaced by what the address says — merging into the current
+  // ones kept the old sort after Back, which then pushed the address forward
+  // again and trapped the Back button.
   useEffect(() => {
-    updateFiltersFromQuery();
+    const next = filtersFromQuery();
+    setFilters((prev) => (createQueryParams(prev) === createQueryParams(next) ? prev : next));
+    setSliderValue([next.minPrice, next.maxPrice]);
   }, [searchParams]);
 
   const handleClearAll = () => {
-    setFilters({
-      sort: "newest",
-      minPrice: 0,
-      maxPrice: 899,
-      attribute_value_id: [],
-      child_category: [],
-    });
+    // Clears the filters, not the search term.
+    setFilters((prev) => ({ ...initialFilters, ...(isSearchPage ? { q: prev.q } : {}) }));
   };
 
   const handleFilterChange = (e) => {
@@ -241,6 +239,8 @@ const useProducts = ({ slug, initialData, initialPage = 1 }) => {
     });
   };
 
+  const isDefaultPrice = Number(debouncedMinPrice) === 0 && Number(debouncedMaxPrice) === 899;
+
   // const { data, error } = useSWR(`${FILTER_PRODUCTS}?${query}`);
   const getKey = (pageIndex, previousPageData) => {
     if (previousPageData && !previousPageData?.results?.products?.data?.length)
@@ -252,7 +252,9 @@ const useProducts = ({ slug, initialData, initialPage = 1 }) => {
         paginate: 24,
         // ?page=N pages start the list at N (server-rendered for crawlers).
         page: pageIndex + initialPage,
-        price: `{"min":${debouncedMinPrice},"max":${debouncedMaxPrice}}`,
+        // Only sent when the shopper set a price range: the default range
+        // used to be sent as a filter, which would hide anything above 899.
+        ...(isDefaultPrice ? {} : { price: `{"min":${debouncedMinPrice},"max":${debouncedMaxPrice}}` }),
         attribute_value_id: filters.attribute_value_id,
         child_category: filters.child_category,
         type: filters.type,
@@ -268,8 +270,7 @@ const useProducts = ({ slug, initialData, initialPage = 1 }) => {
   // without waiting for the client fetch.
   const isDefaultFilters =
     filters.sort === "newest" &&
-    Number(debouncedMinPrice) === 0 &&
-    Number(debouncedMaxPrice) === 899 &&
+    isDefaultPrice &&
     !filters.attribute_value_id?.length &&
     !filters.child_category?.length &&
     !filters.type &&

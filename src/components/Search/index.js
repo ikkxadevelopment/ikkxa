@@ -2,11 +2,12 @@
 import { BiSearch } from "react-icons/bi";
 import { Input } from "../ui/input";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/routing";
+// usePathname from the i18n routing gives the path without the language
+// prefix ("/search", not "/en-SA/search").
+import { Link, usePathname } from "@/i18n/routing";
 import Image from "../Image/image";
 import { useSearch } from "./useSearch";
 import getCurrency from "@/hooks/getCurrency";
-import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
 export default function Search() {

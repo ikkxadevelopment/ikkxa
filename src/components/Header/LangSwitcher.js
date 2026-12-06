@@ -42,7 +42,9 @@ export function LangSwitcher() {
   const handleChange = (event) => {
     const value = event.target.value;
     setSelectedCountry(value);
-    document.cookie = `country=${value}; path=/; max-age=31536000`;
+    // Secure on HTTPS (always, in production); see the same rule in middleware.js.
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `country=${value}; path=/; max-age=31536000; SameSite=Lax${secure}`;
     onSelectChange(`${locale}-${value}`);
     handleLogOut()
   };

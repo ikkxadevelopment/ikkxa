@@ -22,6 +22,19 @@ const middleware = async (req, ev) => {
     return res;
   };
 
+  // Cookies carry the Secure flag whenever the visitor is on HTTPS (always, in
+  // production). Not on plain-http local development, where some browsers
+  // refuse to store a Secure cookie and the app needs NEXT_LOCALE to work.
+  const isHttps = (req.headers.get('x-forwarded-proto') || req.nextUrl.protocol || '').startsWith('https');
+  const countryCookie = {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365, // 1 year
+    sameSite: 'lax',
+    secure: isHttps,
+  };
+  // Same for the NEXT_LOCALE cookie that next-intl sets.
+  const intlMiddleware = createMiddleware({ ...routing, localeCookie: { secure: isHttps } });
+
   // Extract current locale & country from the URL (e.g., /en-SA)
   const pathname = req.nextUrl.pathname;
   const localeCountryMatch = pathname.match(/^\/(en|ar)-([A-Z]{2})/);
@@ -40,14 +53,11 @@ const middleware = async (req, ev) => {
 
   // Allow request to proceed if URL already has correct locale-country
   if (pathname.startsWith(expectedPrefix)) {
-    const response = createMiddleware(routing)(req, ev);
+    const response = intlMiddleware(req, ev);
 
     // Set cookie if not present but URL includes country
     if (!cookieCountry && urlCountry) {
-      response.cookies.set("country", urlCountry, {
-        path: '/',
-        maxAge: 60 * 60 * 24 * 365, // 1 year
-      });
+      response.cookies.set("country", urlCountry, countryCookie);
     }
 
     return applyNoindex(response);
@@ -60,10 +70,7 @@ const middleware = async (req, ev) => {
 
   // Set cookie for first time
   if (!cookieCountry && urlCountry) {
-    response.cookies.set("country", urlCountry, {
-      path: '/',
-      maxAge: 60 * 60 * 24 * 365,
-    });
+    response.cookies.set("country", urlCountry, countryCookie);
   }
 
   return applyNoindex(response);

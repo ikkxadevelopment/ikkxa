@@ -1,6 +1,5 @@
 import { Inter, Noto_Kufi_Arabic } from "next/font/google";
 import "../globals.css";
-import "../font.css"
 import Header from "@/components/Header";
 import GlobalProviders from "@/components/GlobalProviders";
 import Footer from "@/components/Footer";

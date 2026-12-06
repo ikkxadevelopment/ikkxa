@@ -1,4 +1,5 @@
 import Dirham from '@/components/Dirham';
+import Riyal from '@/components/Riyal';
 import { useLocale } from 'next-intl';
 
 /**
@@ -27,7 +28,7 @@ const getCurrency = () => {
         );
     }
 
-    return <i className="icon-riyal "></i>;
+    return <Riyal label={locale?.startsWith('ar') ? 'ريال' : 'SAR'} />;
 };
 
 export default getCurrency;

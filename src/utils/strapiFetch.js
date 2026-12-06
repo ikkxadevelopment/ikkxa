@@ -44,26 +44,67 @@ const isBlocked = (status) => status === 403 || status === 429 || status >= 500;
 const isAppError = (res) =>
     res.status === 500 && (res.headers.get("content-type") || "").includes("application/json");
 
-const fetchWithRetry = async (url, init) => {
-    let res;
-    for (let attempt = 0; ; attempt++) {
-        try {
-            // React memoises identical GETs for the length of a server render,
-            // so repeating the same call would hand back the same blocked
-            // response without touching the network. Passing a signal opts a
-            // call out of that, so every retry is a real request. (Next's
-            // Data Cache key ignores the signal, so caching is unaffected.)
-            res = await fetch(url, attempt === 0 ? init : { ...init, signal: new AbortController().signal });
-        } catch (error) {
-            // Next's own control-flow errors (they carry a `digest`) must
-            // propagate; anything else is a network error / connection reset:
-            // treat it like a 503.
-            if (typeof error?.digest === "string") throw error;
-            res = new Response(null, { status: 503 });
-        }
-        if (!isBlocked(res.status) || isAppError(res) || attempt >= RETRY_DELAYS_MS.length) return res;
-        await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+const shouldRetry = (res) => isBlocked(res.status) && !isAppError(res);
+
+const attempt = async (url, init) => {
+    try {
+        return await fetch(url, init);
+    } catch (error) {
+        // Next's own control-flow errors (they carry a `digest`) must
+        // propagate; anything else is a network error / connection reset:
+        // treat it like a 503.
+        if (typeof error?.digest === "string") throw error;
+        return new Response(null, { status: 503 });
     }
+};
+
+const retry = async (url, init) => {
+    let res;
+    for (const delay of RETRY_DELAYS_MS) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        // React memoises identical GETs for the length of a server render,
+        // so repeating the same call would hand back the same blocked
+        // response without touching the network. Passing a signal opts a
+        // call out of that, so every retry is a real request. (Next's
+        // Data Cache key ignores the signal, so caching is unaffected.)
+        res = await attempt(url, { ...init, signal: new AbortController().signal });
+        if (!shouldRetry(res)) break;
+    }
+    return res;
+};
+
+// Retries already under way, by address. While the backend is blocking,
+// several renders usually want the same address at once (every page needs the
+// menu and footer, and a page that is cached whole is rendered twice when it
+// is first built). They share one round of retries instead of each adding its
+// own to the burst that caused the block. Every caller still makes its own
+// first request: that is what registers the data with Next's cache.
+const retriesUnderWay = new Map();
+const NO_BODY = new Set([101, 204, 205, 304]);
+
+const fetchWithRetry = async (url, init) => {
+    const first = await attempt(url, init);
+    if (!shouldRetry(first)) return first;
+    // Not on Cloudflare Workers: a promise there must not be shared between
+    // two visitors' requests.
+    if (edgeCache) return retry(url, init);
+
+    let underWay = retriesUnderWay.get(url);
+    if (!underWay) {
+        underWay = retry(url, init)
+            .then(async (res) => ({
+                status: res.status,
+                type: res.headers.get("content-type"),
+                body: await res.arrayBuffer(),
+            }))
+            .finally(() => retriesUnderWay.delete(url));
+        retriesUnderWay.set(url, underWay);
+    }
+    const { status, type, body } = await underWay;
+    return new Response(NO_BODY.has(status) ? null : body, {
+        status,
+        headers: type ? { "content-type": type } : undefined,
+    });
 };
 
 const fetchEdgeCached = async (url, requestHeaders) => {
@@ -122,9 +163,14 @@ const strapiFetch = async (slug, urlParamsObject, options, country) => {
     const url = `${baseUrl}${slug}${queryString ? `?${queryString}` : ""}`;
     const { throwOnBlocked, ...fetchOptions } = options || {};
     const storefrontKey = getStorefrontKey();
-    const headers = storefrontKey
-        ? { ...(fetchOptions.headers || {}), "X-Storefront-Key": storefrontKey }
-        : fetchOptions.headers;
+    // `Accept: application/json` makes the backend answer its own errors in
+    // JSON. Without it a failing record comes back as an HTML error page,
+    // which cannot be told apart from the hosting's "busy" pages (isAppError).
+    const headers = {
+        Accept: "application/json",
+        ...(fetchOptions.headers || {}),
+        ...(storefrontKey ? { "X-Storefront-Key": storefrontKey } : {}),
+    };
 
     // Never edge-cache per-user responses.
     const isPublicGet =

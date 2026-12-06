@@ -1,11 +1,16 @@
+import { cache } from "react";
 import { getSingleProduct } from "@/lib/getHome";
 import ProductDetail from "@/widgets/ProductDetail";
 import { notFound } from "next/navigation";
 import { htmlExcerpt, productSeo, SITE_URL } from "@/lib/seo";
 
+// generateMetadata and the page need the same product. Share one lookup per
+// request, so a blocked backend is retried once, not once per caller.
+const loadProduct = cache((slug, locale, country) => getSingleProduct(slug, locale, country));
+
 export async function generateMetadata({ params: { product, lang } }) {
   const [locale, country] = lang.split("-");
-  const data = await getSingleProduct(product, locale, country);
+  const data = await loadProduct(product, locale, country);
   if (!data?.results?.product) return {};
   const meta = data?.results?.product;
   const meta_base = data?.results?.product?.language_product;
@@ -56,7 +61,7 @@ export async function generateMetadata({ params: { product, lang } }) {
 export default async function ProductDetailPage({ params: { product, lang } }) {
   const [locale, country] = lang.split("-");
 
-  const data = await getSingleProduct(product, locale, country);
+  const data = await loadProduct(product, locale, country);
   const productData = data?.results?.product;
   if (!productData) return notFound();
   const isOutOfStock = Array.isArray(productData.stock)

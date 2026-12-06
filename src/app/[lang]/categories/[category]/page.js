@@ -1,4 +1,5 @@
-import { getCategoryProducts, getMetaData } from "@/lib/getHome";
+import { getCategoryProducts } from "@/lib/getHome";
+import { getMetaData } from "@/lib/getMetaData";
 import Products from "@/widgets/Products";
 import { humanizeSlug, SITE_URL } from "@/lib/seo";
 
@@ -72,8 +73,8 @@ export default async function CategorySingle({ params: { lang, category }, searc
   const initialData = hasFilters
     ? undefined
     : await getCategoryProducts({ slug: category, lang: locale, country, page });
-  // Same fetch as generateMetadata — deduped by Next's fetch cache within the
-  // request, so this does not cost a second network round-trip.
+  // Same lookup as generateMetadata — getMetaData is memoised per request, so
+  // this does not cost a second network round-trip.
   const seoData = await getMetaData(`${lang}/categories/${category}`);
   const msg = seoData?.message || {};
 

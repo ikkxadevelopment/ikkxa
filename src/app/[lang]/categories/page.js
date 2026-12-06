@@ -1,6 +1,7 @@
 
 import CategoriesWidget from "@/components/CategoriesWidget";
-import { getAllCategories, getMetaData } from "@/lib/getHome";
+import { getAllCategories } from "@/lib/getHome";
+import { getMetaData } from "@/lib/getMetaData";
 
 
 export async function generateMetadata({params: {lang}}) {

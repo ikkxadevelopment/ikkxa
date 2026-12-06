@@ -1,5 +1,6 @@
 import WidgetBlocks from "@/components/WidgetBlocks";
-import { getHomeProducts, getMetaData } from "@/lib/getHome";
+import { getHomeProducts } from "@/lib/getHome";
+import { getMetaData } from "@/lib/getMetaData";
 import { SITE_URL } from "@/lib/seo";
 
 const HOME_COPY = {

@@ -1,7 +1,14 @@
+import { cache } from "react";
 import { getTagProducts } from "@/lib/getHome";
 import { getTagArchive, MIN_TAG_PRODUCTS } from "@/config/tagArchives";
 import Products from "@/widgets/Products";
 import { notFound } from "next/navigation";
+
+// generateMetadata (for the product total) and the page (for the first 24
+// products) are served by the same backend call: one lookup per request.
+const loadTag = cache((tag, locale, country) =>
+  getTagProducts({ tag, lang: locale, country, paginate: 24 })
+);
 
 // A tag archive is indexable only if it is on the curated allowlist AND has
 // enough products — the DEV-00 guardrail (no backend indexable flag exists).
@@ -12,7 +19,7 @@ function isIndexable(archive, total) {
 export async function generateMetadata({ params: { lang, tag } }) {
   const [locale, country] = lang.split("-");
   const archive = getTagArchive(tag);
-  const data = await getTagProducts({ tag, lang: locale, country, paginate: 1 });
+  const data = await loadTag(tag, locale, country);
   const total = data?.results?.products?.total ?? 0;
   const index = isIndexable(archive, total);
 
@@ -35,7 +42,7 @@ export async function generateMetadata({ params: { lang, tag } }) {
 export default async function TagArchivePage({ params: { lang, tag } }) {
   const [locale, country] = lang.split("-");
   const archive = getTagArchive(tag);
-  const data = await getTagProducts({ tag, lang: locale, country, paginate: 24 });
+  const data = await loadTag(tag, locale, country);
   const products = data?.results?.products?.data || [];
   const total = data?.results?.products?.total ?? 0;
 

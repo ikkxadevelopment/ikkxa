@@ -35,11 +35,14 @@ export default async function RootLayout({
   modal,
   params: { session, lang, ...params },
 }) {
-  const messages = await getMessages();
   const [locale, country] = lang.split('-');
-  const data = await getGlobal(locale, country);
-  const footerData = await getFooter(locale, country);
-  const menuData = await getMenuData(locale, country);
+  // Independent of each other: fetch together, not one after another.
+  const [messages, data, footerData, menuData] = await Promise.all([
+    getMessages(),
+    getGlobal(locale, country),
+    getFooter(locale, country),
+    getMenuData(locale, country),
+  ]);
   const direction = locale === "ar" ? "rtl" : "ltr";
 
 

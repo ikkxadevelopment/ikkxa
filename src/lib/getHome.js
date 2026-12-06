@@ -13,7 +13,6 @@ import {
   FOOTER_DATA,
   STORE_DATA,
   SITE_MAP,
-  META_DATA,
   MENU_DATA,
   SYSTEM_DATA_APP,
   FILTER_PRODUCTS,
@@ -24,17 +23,30 @@ import strapiFetch from "@/utils/strapiFetch";
 import axios from "axios";
 import { getSession } from "next-auth/react";
 
-const options = {
+// Public catalogue data is cached instead of being fetched on every page
+// view. Uncached, each page cost 4-5 backend calls, which made the server slow
+// (~2 s) and tripped the backend's per-IP rate limit — the source of the
+// intermittent "product not found" pages.
+//
+// On Vercel/Node this is Next's Data Cache: a copy older than `revalidate` is
+// still served while a fresh one is fetched in the background, so a blocked
+// backend call leaves the page on its previous data. Cloudflare Workers use the
+// edge cache in utils/strapiFetch instead and ignore `next`.
+//
+// Never use these options for per-user data (cart, orders, account).
+// `tags` allow targeted invalidation with revalidateTag(); POST /api/revalidate
+// clears everything at once.
+const CATALOGUE_TTL = 300; // seconds
+// Price and stock live on the product record: keep it fresher (this matches
+// the Cloudflare edge TTL).
+const PRODUCT_TTL = 60;
+
+const cachedGet = (tag, revalidate = CATALOGUE_TTL) => ({
   method: "GET",
-  // headers: {
-  //     accept: 'application/json',
-  //     Authorization: `Bearer ${process.env.NEXT_PUBLIC_API_KEY}`
-  // },
-  next: {
-    revalidate: 0,
-    cache: "no-store",
-  },
-};
+  next: { revalidate, tags: tag ? ["catalogue", tag] : ["catalogue"] },
+});
+
+const options = cachedGet();
 
 const getPostOptions = (method, token = null) => {
   const options = {
@@ -82,7 +94,7 @@ export async function getHomeProducts(lang, country) {
 
   const url = `${HOME}lang=${lang}`;
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, options, country);
+  const data = await strapiFetch(url, urlParamsObject, cachedGet("home"), country);
   return data;
 }
 
@@ -90,7 +102,7 @@ export async function getGlobal(lang, country) {
   // const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
   const url = `${GLOBAL}${lang}`;
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, options, country);
+  const data = await strapiFetch(url, urlParamsObject, cachedGet("global"), country);
   return data;
 }
 
@@ -119,14 +131,14 @@ export async function getAllCategories(lang, country) {
   // const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
   const url = `${CATEGORIES}${lang}`;
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, options, country);
+  const data = await strapiFetch(url, urlParamsObject, cachedGet("categories"), country);
   return data;
 }
 export async function getCms(slug,lang, country) {
   // const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
   const url = `${CMS}/${slug}?lang=${lang}`;
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, { ...options, throwOnBlocked: true }, country);
+  const data = await strapiFetch(url, urlParamsObject, { ...cachedGet("cms"), throwOnBlocked: true }, country);
   return data;
 }
 
@@ -134,7 +146,7 @@ export async function getFooter(lang, country) {
   // const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
   const url = `${FOOTER_DATA}?lang=${lang}`;
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, options, country);
+  const data = await strapiFetch(url, urlParamsObject, cachedGet("footer"), country);
   return data;
 }
 
@@ -150,19 +162,13 @@ export async function getMenuData(lang, country) {
   // const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
   const url = `${MENU_DATA}?lang=${lang}`;
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, options, country);
+  const data = await strapiFetch(url, urlParamsObject, cachedGet("menu"), country);
   return data;
 }
 
 
-export async function getMetaData(url) {
-  // const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
-  const slug = `${META_DATA}${url}`;
-  
-  const urlParamsObject = null;
-  const data = await strapiFetch(slug, urlParamsObject, options);
-  return data;
-}
+// getMetaData lives in lib/getMetaData (server-only: it needs next/cache, and
+// this module is also bundled for the browser).
 
 // export async function getFilter(slug, country) {
 //   const baseUrl = country === "SA" ? process.env.NEXT_PUBLIC_API_BASE_URL_SA : process.env.NEXT_PUBLIC_API_BASE_URL_AE;
@@ -184,7 +190,7 @@ export async function getSingleProduct(slug, lang, country) {
   const url = `${SINGLE_PRODUCT}/${slug}?lang=${lang}`;
   const urlParamsObject = null;
   // Throttled backend → error (temporary), not undefined (→ 404).
-  const data = await strapiFetch(url, urlParamsObject, { ...options, throwOnBlocked: true }, country);
+  const data = await strapiFetch(url, urlParamsObject, { ...cachedGet("product", PRODUCT_TTL), throwOnBlocked: true }, country);
   return data;
 }
 
@@ -202,7 +208,7 @@ export async function getCategoryProducts({ slug, lang, country, page = 1, pagin
     route: "product.by.category",
     lang,
   }).toString();
-  return strapiFetch(`${FILTER_PRODUCTS}?${query}`, null, options, country);
+  return strapiFetch(`${FILTER_PRODUCTS}?${query}`, null, cachedGet("listing"), country);
 }
 
 // Server-side first-page fetch for a tag archive (DEV-00). Mirrors the query
@@ -220,7 +226,10 @@ export async function getTagProducts({ tag, lang, country, page = 1, paginate = 
     lang,
   }).toString();
   const url = `${FILTER_PRODUCTS}?${query}`;
-  return strapiFetch(url, null, options, country);
+  // Throttled backend → error (temporary), not undefined: the collection page
+  // answers 404 for a tag with no products, and "no response" must not be
+  // mistaken for "no products".
+  return strapiFetch(url, null, { ...cachedGet("listing"), throwOnBlocked: true }, country);
 }
 
 

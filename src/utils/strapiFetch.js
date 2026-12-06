@@ -6,7 +6,13 @@ import qs from "qs";
 // bans them for a few minutes after ~20 uncached hits ("403 Blocked" → empty
 // home page / 404 product pages). Cache public GETs at the Cloudflare edge so
 // the backend sees ~1 request per URL per minute instead of one per visitor.
-// Vercel/Node keep the original no-store behaviour.
+//
+// On Vercel/Node the same job is done by Next's Data Cache: callers pass
+// `next: { revalidate, tags }` (see lib/getHome), which stores each 200
+// response and, once it is older than `revalidate`, keeps serving it while a
+// fresh copy is fetched in the background. A blocked refresh therefore leaves
+// the previous copy in place instead of failing the page. Blocked requests
+// with no stored copy are retried here, on every platform.
 //
 // This uses the Cache API rather than fetch's `cf.cacheTtl`: the backend sends
 // `Set-Cookie: ikkxa_session=...` on every API response, and Cloudflare never
@@ -31,13 +37,21 @@ const RETRY_DELAYS_MS = [300, 800];
 // found") are not, and must never be answered from the stale copy.
 const isBlocked = (status) => status === 403 || status === 429 || status >= 500;
 
-const fetchWithRetry = async (url, requestHeaders) => {
+const fetchWithRetry = async (url, init) => {
     let res;
     for (let attempt = 0; ; attempt++) {
         try {
-            res = await fetch(url, { method: "GET", headers: requestHeaders });
-        } catch {
-            // Network error / connection reset: treat like a 503.
+            // React memoises identical GETs for the length of a server render,
+            // so repeating the same call would hand back the same blocked
+            // response without touching the network. Passing a signal opts a
+            // call out of that, so every retry is a real request. (Next's
+            // Data Cache key ignores the signal, so caching is unaffected.)
+            res = await fetch(url, attempt === 0 ? init : { ...init, signal: new AbortController().signal });
+        } catch (error) {
+            // Next's own control-flow errors (they carry a `digest`) must
+            // propagate; anything else is a network error / connection reset:
+            // treat it like a 503.
+            if (typeof error?.digest === "string") throw error;
             res = new Response(null, { status: 503 });
         }
         if (!isBlocked(res.status) || attempt >= RETRY_DELAYS_MS.length) return res;
@@ -51,7 +65,7 @@ const fetchEdgeCached = async (url, requestHeaders) => {
     const hit = await edgeCache.match(key);
     if (hit) return hit;
 
-    const res = await fetchWithRetry(url, requestHeaders);
+    const res = await fetchWithRetry(url, { method: "GET", headers: requestHeaders });
     if (!res.ok) {
         if (isBlocked(res.status)) {
             const stale = await edgeCache.match(staleKey);
@@ -92,8 +106,9 @@ export class BackendUnavailableError extends Error {
 }
 
 // `throwOnBlocked`: for pages that would otherwise call notFound() on a missing
-// response (product, CMS). A rate-limited/blocked backend must surface as a
-// temporary server error, not a 404 — Google drops pages that answer 404.
+// response (product, CMS, collection). A rate-limited/blocked backend must
+// surface as a temporary server error, not a 404 — Google drops pages that
+// answer 404.
 const strapiFetch = async (slug, urlParamsObject, options, country) => {
     const baseUrl = getBaseUrl(country);
     const queryString = qs.stringify(urlParamsObject);
@@ -109,9 +124,12 @@ const strapiFetch = async (slug, urlParamsObject, options, country) => {
         (!fetchOptions.method || fetchOptions.method.toUpperCase() === "GET") &&
         !fetchOptions.headers?.Authorization;
 
-    const res = edgeCache && isPublicGet
-        ? await fetchEdgeCached(url, headers)
-        : await fetch(url, { ...fetchOptions, headers });
+    const init = { ...fetchOptions, headers };
+    const res = !isPublicGet
+        ? await fetch(url, init)
+        : edgeCache
+            ? await fetchEdgeCached(url, headers)
+            : await fetchWithRetry(url, init);
 
     if (!res.ok) {
         if (throwOnBlocked && isBlocked(res.status)) {

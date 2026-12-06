@@ -4,7 +4,6 @@ import { useSWRConfig } from "swr";
 import { ADD_WISHLIST, REMOVE_WISHLIST, WISHLIST } from "@/constants/apiRoutes";
 import { fetcherWithToken } from "@/utils/fetcher";
 import { useLocale } from "next-intl";
-import axios from "axios";
 import { loginIsOpen } from "@/recoil/atoms";
 import { useRecoilState } from "recoil";
 
@@ -39,10 +38,12 @@ const handleWishlist = async (id) => {
       setHasWishlist(true);
     }
 
-    // Revalidate SWR cache and trigger ISR
+    // Refresh this user's wishlist. Do not call /api/revalidate here: the
+    // wishlist is per-user data fetched in the browser, and that route clears
+    // the catalogue cache for the whole site (see lib/getHome), so one tap on
+    // a heart would send every visitor's next page back to the backend.
     const wishlistKey = `${WISHLIST}lang=${locale}`;
     await mutate(wishlistKey);
-    await axios.post("/api/revalidate");
 
     return data;
   } catch (error) {

@@ -34,7 +34,7 @@ export default function ProductModal({ data, isOutOfStock }) {
       shouldScaleBackground={false}
     >
       <DrawerContent
-        className="h-[95vh] overflow-y-auto overflow-x-hidden p-0"
+        className="h-[95vh] p-0"
         onInteractOutside={(event) => {
           // The Tabby popup lives on <body>, so clicking it counts as an
           // interaction outside the drawer — keep the drawer open instead.
@@ -43,11 +43,20 @@ export default function ProductModal({ data, isOutOfStock }) {
           }
         }}
       >
-        <ProductDetail
-          data={data}
-          isOutOfStock={isOutOfStock}
-          onNavigate={handleNavigate}
-        />
+        {/* vaul puts `touch-action: none` on the drawer element itself
+            ([data-vaul-drawer]) so its drag-to-close owns the gesture, which
+            makes that element impossible to scroll by touch. The scroll
+            container therefore has to be a child: touch-action is not
+            inherited, so this wrapper keeps the default `auto` and pans
+            normally, while vaul's shouldDrag() sees a scrolled-away child and
+            stands down (it only drags to close once this is back at the top). */}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+          <ProductDetail
+            data={data}
+            isOutOfStock={isOutOfStock}
+            onNavigate={handleNavigate}
+          />
+        </div>
       </DrawerContent>
     </Drawer>
   );

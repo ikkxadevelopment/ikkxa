@@ -7,8 +7,9 @@ export default function ProductModalLoading() {
   const router = useRouter();
   return (
     <Drawer open onOpenChange={() => router.back()} shouldScaleBackground={false}>
-      <DrawerContent className="h-[95vh] overflow-y-auto p-6">
-        <div className="grid grid-cols-12 gap-4 mt-6">
+      <DrawerContent className="h-[95vh] p-6">
+        {/* Scrolls on the child, not on [data-vaul-drawer] — see ProductModal. */}
+        <div className="min-h-0 flex-1 overflow-y-auto grid grid-cols-12 gap-4 mt-6">
           <div className="col-span-12 lg:col-span-4">
             <Skeleton className="w-full aspect-[4/5]" />
           </div>

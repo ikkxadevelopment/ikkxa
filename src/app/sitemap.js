@@ -2,6 +2,8 @@
 import { TAG_ARCHIVES, MIN_TAG_PRODUCTS } from "@/config/tagArchives";
 import { getBlogs, getTagProducts } from "@/lib/getHome";
 import { hasArabic } from "@/lib/seo";
+import getBaseUrl from "@/hooks/getBaseUrl";
+import { SITE_MAP } from "@/constants/apiRoutes";
 
 export async function generateSitemaps() {
   return [
@@ -14,12 +16,11 @@ export async function generateSitemaps() {
 
 const NON_INDEXABLE_PATHS = ['store-list'];
 
-function getApiUrl(region) {
-  const baseUrls = {
-    sa: 'https://ksa.ikkxa.com/web-api/site-map',
-    ae: 'https://uae.ikkxa.com/web-api/site-map',
-  };
-  return baseUrls[region] || baseUrls.sa; // Fallback to SA if region not found
+// The address feed of the backend this deployment talks to: the live ksa/uae
+// hosts in production, the test backend on dev. (These were hard-coded to the
+// live hosts, so the dev site listed products its own backend does not have.)
+function getApiUrl(country) {
+  return `${getBaseUrl(country)}${SITE_MAP}`;
 }
 
 function cleanUrlPath(path) {
@@ -50,8 +51,7 @@ export default async function sitemap({ id }) {
     return [];
   }
 
-  const region = country.toLowerCase();
-  const baseApiUrl = getApiUrl(region);
+  const baseApiUrl = getApiUrl(country);
 
   try {
     const response = await fetch(baseApiUrl, {

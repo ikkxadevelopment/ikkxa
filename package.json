@@ -8,6 +8,7 @@
     "start": "next start",
     "analyze": "ANALYZE=true next build",
     "lint": "next lint",
+    "check:site": "node scripts/seo-check.mjs",
     "cf:patch-worker": "node scripts/patch-worker.cjs"
   },
   "dependencies": {

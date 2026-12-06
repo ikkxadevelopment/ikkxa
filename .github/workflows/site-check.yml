@@ -1,0 +1,41 @@
+name: Site check
+
+# Opens the deployed site and fails on: a key page without a title,
+# description, canonical or main heading; a missing security header; a page
+# that scrolls sideways on a phone; and (when sampling) a sitemap address that
+# does not open. The checks live in scripts/seo-check.mjs.
+#
+# On a push to development it checks dev.ikkxa.com, without sampling the
+# sitemap: the test backend holds some broken product records, which would
+# fail the run for reasons no push can fix. To sample the live sitemap, run it
+# by hand (Actions → Site check → Run workflow) against https://www.ikkxa.com.
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Site to check
+        default: https://dev.ikkxa.com
+      sample:
+        description: Addresses to open from each sitemap (0 = none)
+        default: "15"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_URL: ${{ inputs.url || 'https://dev.ikkxa.com' }}
+      SAMPLE: ${{ inputs.sample || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Cloudflare builds and deploys the push on its own; give it time to finish.
+      - name: Wait for the dev deployment
+        if: github.event_name == 'push'
+        run: sleep 480
+      - name: Check the site
+        run: node scripts/seo-check.mjs "$SITE_URL" --sample "$SAMPLE" --mobile

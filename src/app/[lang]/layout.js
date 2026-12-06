@@ -67,6 +67,18 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         />
       </head>
       <body className={locale === "ar" ? fontArab.className : inter.className}>
+        {/* Must live inside <body>: as a direct child of <html> the browser's
+            parser relocates it, so the hydrated DOM no longer matches the
+            server HTML — React #418, which drops the whole root to client
+            rendering (#423). */}
+        <noscript>
+          <iframe
+            src="https://www.googletagmanager.com/ns.html?id=GTM-TR3CTMHB"
+            height="0"
+            width="0"
+            style={{ display: "none", visibility: "hidden" }}
+          ></iframe>
+        </noscript>
         <GoogleTagManager gtmId="GTM-TR3CTMHB" />
         <NextIntlClientProvider messages={messages}>
           <GlobalProviders session={session} >
@@ -81,8 +93,6 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         <MetaPixel />
 
       </body>
-      <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TR3CTMHB"
-        height="0" width="0" style={{ display: "none", visibility: "hidden" }}></iframe></noscript>
     </html>
   );
 }

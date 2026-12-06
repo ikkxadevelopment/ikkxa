@@ -64,7 +64,10 @@ export default async function RootLayout({
             (lib/loadScript), not here: as beforeInteractive scripts they
             blocked every page, including ones with no Tabby widget. */}
         {/* TikTok Pixel — a plain inline <script> so it ships in the
-            server-rendered <head> of every page. */}
+            server-rendered <head> of every page. The stub (the `ttq` queue)
+            is set up at once; the TikTok library itself is fetched after the
+            page has loaded (or after 5 s at the latest), so it does not
+            compete with the page's own content for the network and CPU. */}
         <script
           id="tiktok-pixel"
           dangerouslySetInnerHTML={{
@@ -73,8 +76,10 @@ export default async function RootLayout({
 var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e},ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};n=document.createElement("script")
 ;n.type="text/javascript",n.async=!0,n.src=r+"?sdkid="+e+"&lib="+t;e=document.getElementsByTagName("script")[0];e.parentNode.insertBefore(n,e)};
 
-  ttq.load('DBS24D3C77UDMGNCQV2G');
-  ttq.page();
+  var started=false, start=function(){ if(started) return; started=true; ttq.load('DBS24D3C77UDMGNCQV2G'); ttq.page(); };
+  if (d.readyState === 'complete') setTimeout(start, 0);
+  else w.addEventListener('load', function(){ setTimeout(start, 0); });
+  setTimeout(start, 5000);
 }(window, document, 'ttq');`,
           }}
         />

@@ -14,7 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
 import { useState } from "react";
 import getCurrency from "@/hooks/getCurrency";
@@ -41,11 +40,10 @@ export default function SearchMobile() {
       }}
     >
       <DialogTrigger asChild>
-        <button className="text-2xl px-[10px]">
+        <button className="text-2xl px-[10px]" aria-label={t("searchPlaceHolder")}>
         <CiSearch />
         </button>
       </DialogTrigger>
-      <DialogClose />
       <DialogContent className="h-svh flex flex-col md:h-auto sm:max-w-[640px] p-0   rounded-1 ">
         <DialogHeader className={"shadow py-4 px-4"}>
           <div className="flex items-center ">

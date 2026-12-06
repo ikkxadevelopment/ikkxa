@@ -279,6 +279,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.facebook_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Facebook"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <FaFacebookF />
@@ -288,6 +290,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.twitter_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="X (Twitter)"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <RiTwitterXLine />
@@ -297,6 +301,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.linkedin_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="LinkedIn"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <FaLinkedinIn />
@@ -306,6 +312,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.instagram_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Instagram"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <FaInstagram />
@@ -316,6 +324,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.youtube_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="YouTube"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <FaYoutube />
@@ -325,6 +335,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.snapchat_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Snapchat"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <LiaSnapchat />
@@ -334,6 +346,8 @@ export default function Footer({ data, menu }) {
                   <a
                     href={social.tiktok_link}
                     target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="TikTok"
                     className="w-10 h-10 p-2 bg-stone-50 rounded-full justify-center items-center text-lg inline-flex"
                   >
                     <FaTiktok />

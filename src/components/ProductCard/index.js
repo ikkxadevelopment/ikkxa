@@ -75,7 +75,11 @@ export default function ProductCard({ data, isWishlist, priority = false }) {
           className="relative bg-slate-50 overflow-hidden rounded-sm"
         >
           {/* <div className='inline-block absolute top-2 font-semibold start-2 bg-red-600 text-white rounded-sm text-[10px] z-10 px-2 py-1'>BEST SELLING</div> */}
-          <button onClick={() => { handleWishlist(pid) }} className="w-[32.22px] h-[32.22px] border-gray-50 flex-col justify-center items-center  inline-flex absolute top-2 font-semibold end-2 bg-white text-[#C87739] rounded-full z-10 px-2 py-1 transition-all duration-200 hover:bg-[#C87739] hover:text-white hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C87739] focus-visible:ring-offset-1">
+          <button
+            type="button"
+            aria-label={t('Wishlist')}
+            aria-pressed={Boolean(hasWishlist || isWishlist)}
+            onClick={() => { handleWishlist(pid) }} className="w-[32.22px] h-[32.22px] border-gray-50 flex-col justify-center items-center  inline-flex absolute top-2 font-semibold end-2 bg-white text-[#C87739] rounded-full z-10 px-2 py-1 transition-all duration-200 hover:bg-[#C87739] hover:text-white hover:scale-110 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C87739] focus-visible:ring-offset-1">
             {hasWishlist || isWishlist ? <GoHeartFill /> : <GoHeart />}
           </button>
           <Link
@@ -113,9 +117,10 @@ export default function ProductCard({ data, isWishlist, priority = false }) {
         <Link
           href={`/products/${data?.slug}`}
           scroll={false}>
-          <h4 className="text-sm font-normal line-clamp-2 mb-2">
+          {/* h3: product names sit under each section's or listing's h2. */}
+          <h3 className="text-sm font-normal line-clamp-2 mb-2">
             {data?.product_name}
-          </h4>
+          </h3>
           <p className=" text-base font-semibold mb-2 ">
             <span className="text-neutral-800 font-normal text-sm">
               {/* <i className="icon-riyal text-sm"></i> */}

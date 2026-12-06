@@ -1,5 +1,4 @@
 // app/sitemap/[id]/route.js
-import { escape } from "lodash";
 import { TAG_ARCHIVES, MIN_TAG_PRODUCTS } from "@/config/tagArchives";
 import { getBlogs, getTagProducts } from "@/lib/getHome";
 import { hasArabic } from "@/lib/seo";

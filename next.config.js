@@ -47,13 +47,18 @@ const nextConfig = {
     // Cloudflare Pages wrangler.toml [vars] are runtime-only and are
     // NOT available to `next build` for static inlining.
     env: {
-        NEXT_PUBLIC_BASE_URL: isDevPages ? TEST_API : 'https://www.ikkxa.com/web-api/',
-        NEXT_PUBLIC_BASE_URL_IMG: isDevPages ? 'https://test.ikkxa.com/public/' : 'https://www.ikkxa.com/public/',
+        // This `env` block is applied AFTER .env files in Next's DefinePlugin,
+        // so a bare value here silently overrides `.env` / `.env.development`.
+        // `process.env.X ||` keeps that override from happening: an explicitly
+        // set var (local .env, or a build var) wins, otherwise we fall back to
+        // the isDevPages defaults below.
+        NEXT_PUBLIC_BASE_URL: process.env.NEXT_PUBLIC_BASE_URL || (isDevPages ? TEST_API : 'https://www.ikkxa.com/web-api/'),
+        NEXT_PUBLIC_BASE_URL_IMG: process.env.NEXT_PUBLIC_BASE_URL_IMG || (isDevPages ? 'https://test.ikkxa.com/public/' : 'https://www.ikkxa.com/public/'),
         // Country-dynamic API hosts — selected per request from the
         // NEXT_LOCALE cookie (SA → ksa, AE → uae). See src/utils/fetcher.js
         // and src/app/api/auth/[...nextauth]/route.js (getBaseUrlFromLocale).
-        NEXT_PUBLIC_API_BASE_URL_AE: isDevPages ? TEST_API : 'https://uae.ikkxa.com/web-api/',
-        NEXT_PUBLIC_API_BASE_URL_SA: isDevPages ? TEST_API : 'https://ksa.ikkxa.com/web-api/',
+        NEXT_PUBLIC_API_BASE_URL_AE: process.env.NEXT_PUBLIC_API_BASE_URL_AE || (isDevPages ? TEST_API : 'https://uae.ikkxa.com/web-api/'),
+        NEXT_PUBLIC_API_BASE_URL_SA: process.env.NEXT_PUBLIC_API_BASE_URL_SA || (isDevPages ? TEST_API : 'https://ksa.ikkxa.com/web-api/'),
         // NEXT_PUBLIC_MOYASAR_PUBLIC_API_KEY and NEXT_PUBLIC_MOYASAR_SECRET_API_KEY
         // use pk_live_/sk_live_ prefixes that trigger GitHub push-protection.
         // They are set as encrypted Secrets in the Cloudflare Pages dashboard

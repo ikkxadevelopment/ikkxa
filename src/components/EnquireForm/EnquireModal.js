@@ -1,8 +1,15 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { BsSuitcaseLg } from "react-icons/bs";
-import EnquireForm from ".";
+import dynamic from "next/dynamic";
+
+// The form and its validation libraries are fetched when the pop-up is opened,
+// not with the footer of every page.
+const EnquireForm = dynamic(() => import("./index"), {
+  ssr: false,
+  loading: () => <div className="h-64" aria-busy="true" />,
+});
 
 export function EnquireModal({ data }) {
   const t = useTranslations("Index");
@@ -24,6 +31,7 @@ export function EnquireModal({ data }) {
       </button>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className=" rounded-1">
+          <DialogTitle className="sr-only">{t('ContactUs')}</DialogTitle>
           <div className="px-4 py-5">
           <h2 className="text-sm font-semibold text-[#d29e82] mb-1">
             {t('ContactUs')}

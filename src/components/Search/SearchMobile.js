@@ -13,6 +13,7 @@ import {
   DialogContent,
   DialogFooter,
   DialogHeader,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useState } from "react";
@@ -45,6 +46,7 @@ export default function SearchMobile() {
         </button>
       </DialogTrigger>
       <DialogContent className="h-svh flex flex-col md:h-auto sm:max-w-[640px] p-0   rounded-1 ">
+        <DialogTitle className="sr-only">{t("searchPlaceHolder")}</DialogTitle>
         <DialogHeader className={"shadow py-4 px-4"}>
           <div className="flex items-center ">
             <form onSubmit={handleSubmit} className="relative w-full">

@@ -46,6 +46,7 @@ export default function MobileFilter({
       </button>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent side={"left"} className="px-0 h-full pt-0 w-full pb-0">
+          <SheetTitle className="sr-only">{t("FILTERS")}</SheetTitle>
           <div className="w-full  bg-white shadow grid-cols-3 grid relative z-20 py-[14px] px-3 items-center">
             <button onClick={() => setIsOpen(false)} className="text-2xl">
             {locale === "ar" ? <MdArrowForward /> : <MdArrowBack />}

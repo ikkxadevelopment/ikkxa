@@ -20,7 +20,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { LoginModal } from "../LoginModal";
+import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { ProfileDropdown } from "./ProfileDropdown";
 import { useRecoilState, useRecoilValue } from "recoil";
@@ -46,6 +46,15 @@ import SearchMobile from "../Search/SearchMobile";
 import { useWishlistFetcher } from "./useWishlistFetcher";
 import { MdArrowBack, MdArrowForward } from "react-icons/md";
 import { FaWhatsapp } from "react-icons/fa";
+
+// The login pop-up brings the phone-number input with its country data and the
+// form libraries: about a quarter of the JavaScript the layout used to load on
+// every page. It is fetched the first time someone opens it; the dimmed
+// backdrop shows at once, so the tap is acknowledged while it loads.
+const LoginModal = dynamic(() => import("../LoginModal").then((m) => m.LoginModal), {
+  ssr: false,
+  loading: () => <div className="fixed inset-0 z-50 bg-black/80" aria-busy="true" />,
+});
 
 export default function Header({ data, menu }) {
   const { main } = useHeader();
@@ -124,6 +133,7 @@ const uae ="+971507187565"
                   </span>
                 </SheetTrigger>
                 <SheetContent side={locale==="ar"?"right":"left"} className="px-0 h-full pt-0">
+                  <SheetTitle className="sr-only">{t("Categories")}</SheetTitle>
                   <div className="flex flex-col h-full">
                     {isLogined ? (
                       <SheetClose asChild>

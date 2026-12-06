@@ -33,6 +33,8 @@ export function LoginModal() {
         </button>
       </DialogTrigger> */}
       <DialogContent className="h-screen md:h-auto sm:max-w-[410px] p-0 rounded-1">
+        {/* Names the pop-up for screen readers; the visible heading is inside the form. */}
+        <DialogTitle className="sr-only">{t("LOGIN")}</DialogTitle>
         <div className="">
           <LoginWidget/>
           {/* {session?.status === "authenticated"  ? (

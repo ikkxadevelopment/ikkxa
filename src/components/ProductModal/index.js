@@ -2,7 +2,7 @@
 import { useRouter as useIntlRouter } from "@/i18n/routing";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import ProductDetail from "@/widgets/ProductDetail";
 import useTabbyPopupScroll, { isInsideTabbyPopup } from "@/hooks/useTabbyPopup";
 
@@ -43,6 +43,10 @@ export default function ProductModal({ data, isOutOfStock }) {
           }
         }}
       >
+        {/* Names the pop-up for screen readers. */}
+        <DrawerTitle className="sr-only">
+          {data?.results?.product?.language_product?.name || "IKKXA"}
+        </DrawerTitle>
         {/* vaul puts `touch-action: none` on the drawer element itself
             ([data-vaul-drawer]) so its drag-to-close owns the gesture, which
             makes that element impossible to scroll by touch. The scroll

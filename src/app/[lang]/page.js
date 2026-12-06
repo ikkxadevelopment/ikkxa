@@ -1,16 +1,18 @@
 import WidgetBlocks from "@/components/WidgetBlocks";
 import { getHomeProducts } from "@/lib/getHome";
 import { getMetaData } from "@/lib/getMetaData";
-import { SITE_URL } from "@/lib/seo";
+import { fitsLocale, SITE_URL } from "@/lib/seo";
 
 const HOME_COPY = {
   SA: {
     en: {
+      title: "Premium Abayas, Jalabiyas & Partywear Online | Shop Now - IKKXA",
       h1: "Abayas, Jalabiyas & Occasion Wear in Saudi Arabia",
       description:
         "Shop abayas, jalabiyas, party wear and kids' fashion at IKKXA, with fast delivery across Saudi Arabia, easy exchanges and Tabby instalments.",
     },
     ar: {
+      title: "عبايات وجلابيات وفساتين سهرة أونلاين في السعودية | IKKXA",
       h1: "عبايات وجلابيات وفساتين مناسبات في السعودية",
       description:
         "تسوقي العبايات والجلابيات وفساتين السهرة وأزياء الأطفال من IKKXA مع توصيل سريع في جميع أنحاء السعودية واستبدال سهل والتقسيط مع تابي.",
@@ -18,11 +20,13 @@ const HOME_COPY = {
   },
   AE: {
     en: {
+      title: "Abayas, Jalabiyas & Partywear Online in the UAE | IKKXA",
       h1: "Abayas, Jalabiyas & Occasion Wear in the UAE",
       description:
         "Shop abayas, jalabiyas, party wear and kids' fashion at IKKXA, with fast delivery across Dubai, Abu Dhabi and the UAE, easy exchanges and Tabby instalments.",
     },
     ar: {
+      title: "عبايات وجلابيات وفساتين سهرة أونلاين في الإمارات | IKKXA",
       h1: "عبايات وجلابيات وفساتين مناسبات في الإمارات",
       description:
         "تسوقي العبايات والجلابيات وفساتين السهرة وأزياء الأطفال من IKKXA مع توصيل سريع في دبي وأبوظبي وجميع أنحاء الإمارات واستبدال سهل والتقسيط مع تابي.",
@@ -39,10 +43,15 @@ export async function generateMetadata({ params: { lang } }) {
   const seoData = await getMetaData(lang);
   const msg = seoData?.message || {};
   const copy = homeCopy(lang);
-  const title = msg.tittle || "Premium Abayas, Jalabiyas & Partywear Online | Shop Now - IKKXA";
+  const locale = lang.split("-")[0];
+  // Use the SEO tool's text only when it is in the page's language: the
+  // Arabic homepages have no record of their own (or an English one), and an
+  // Arabic page must not carry an English title.
+  const title = fitsLocale(msg.tittle, locale, 10) ? msg.tittle : copy.title;
   // The SEO tool's description currently repeats the title; only use it when
   // it actually says something more.
-  const description = msg.desc && msg.desc.trim() !== title.trim() ? msg.desc : copy.description;
+  const description =
+    fitsLocale(msg.desc, locale, 50) && msg.desc.trim() !== title.trim() ? msg.desc : copy.description;
   const image = msg.image || undefined;
 
   return {

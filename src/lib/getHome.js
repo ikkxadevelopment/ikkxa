@@ -16,6 +16,8 @@ import {
   MENU_DATA,
   SYSTEM_DATA_APP,
   FILTER_PRODUCTS,
+  BLOG,
+  BLOG_DETAIL,
 } from "@/constants/apiRoutes";
 import getBaseUrl from "@/hooks/getBaseUrl";
 import { deleteFetcher, apiFetcher } from "@/utils/fetcher";
@@ -140,6 +142,19 @@ export async function getCms(slug,lang, country) {
   const urlParamsObject = null;
   const data = await strapiFetch(url, urlParamsObject, { ...cachedGet("cms"), throwOnBlocked: true }, country);
   return data;
+}
+
+// One page of the blog list — the same request the BlogListing widget makes
+// in the browser — so the post links are in the server HTML.
+export async function getBlogs(lang, country, page = 1) {
+  return strapiFetch(`${BLOG}?page=${page}&lang=${lang}&sort=newest`, null, cachedGet("blog"), country);
+}
+
+// One blog post. `slug` comes straight from the address, so it is already
+// URL-encoded. Returns undefined for a missing post AND for a failed call: the
+// backend answers 500 in both cases (see blogs/[slug]/page.js).
+export async function getBlog(slug, lang, country) {
+  return strapiFetch(`${BLOG_DETAIL}/${slug}?lang=${lang}`, null, cachedGet("blog"), country);
 }
 
 export async function getFooter(lang, country) {

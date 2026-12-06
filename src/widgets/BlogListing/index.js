@@ -7,13 +7,17 @@ import useSWR from "swr";
 import { useSearchParams } from "next/navigation";
 
 
-const BlogListing = ({ }) => {
+// `initialData`: the first page of posts, fetched on the server (blogs/page.js)
+// so the post links are in the HTML. The browser fetch below then keeps it
+// fresh and handles the tag filter.
+const BlogListing = ({ initialData }) => {
   const lang = useLocale();
   const [locale, country] = lang.split('-');
-  const [blogsData, setBlogsData] = useState([])
-  const [paginationData, setPaginationData] = useState({});
   const searchParams = useSearchParams();
   const tag = searchParams.get("tags")
+  const seeded = tag ? undefined : initialData?.results?.blogs;
+  const [blogsData, setBlogsData] = useState(seeded?.data ?? [])
+  const [paginationData, setPaginationData] = useState(seeded ?? {});
   const url = tag ? `${BLOG}?page=1&lang=${locale}&slug=${tag}&sort=newest` : `${BLOG}?page=1&lang=${locale}&sort=newest`
 
   const { data, error } = useSWR(url, {

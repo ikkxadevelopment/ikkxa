@@ -2,6 +2,21 @@
 // canonicals and hreflang always point there, whichever host serves the page.
 export const SITE_URL = "https://www.ikkxa.com";
 
+// Site-wide fallback title/description, used by the root layout for any page
+// that sets none of its own (and as the base other defaults build on).
+export const SITE_DEFAULTS = {
+  en: {
+    title: "IKKXA | Abayas, Jalabiyas & Modest Fashion Online",
+    description:
+      "Shop abayas, jalabiyas, party wear and kids' fashion at IKKXA, with fast delivery across Saudi Arabia and the UAE, easy exchanges and Tabby instalments.",
+  },
+  ar: {
+    title: "IKKXA | عبايات وجلابيات وأزياء محتشمة أونلاين",
+    description:
+      "تسوقي العبايات والجلابيات وفساتين السهرة وأزياء الأطفال من IKKXA مع توصيل سريع في السعودية والإمارات واستبدال سهل والتقسيط مع تابي.",
+  },
+};
+
 // canonical + hreflang for a path under a locale, e.g. pageAlternates("ar-SA", "/about").
 // hreflang stays within the same country, matching the product/category pages.
 export function pageAlternates(lang, path = "") {
@@ -46,7 +61,7 @@ export const hasArabic = (s) => typeof s === "string" && ARABIC.test(s);
 
 // Is a backend-authored meta string usable for this locale? Arabic pages need
 // Arabic text; English pages must not get Arabic. Too-short strings are useless.
-const fitsLocale = (s, locale, min) =>
+export const fitsLocale = (s, locale, min = 1) =>
   typeof s === "string" &&
   s.trim().length >= min &&
   (locale === "ar" ? hasArabic(s) : !hasArabic(s));

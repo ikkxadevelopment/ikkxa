@@ -1,4 +1,5 @@
 import BlogListing from "@/widgets/BlogListing";
+import { getBlogs } from "@/lib/getHome";
 import { pageAlternates, SITE_URL } from "@/lib/seo";
 
 const COPY = {
@@ -26,10 +27,14 @@ export async function generateMetadata({ params: { lang } }) {
     };
 }
 
-export default async function BlogsPage() {
+export default async function BlogsPage({ params: { lang }, searchParams }) {
+    const [locale, country] = lang.split("-");
+    // The unfiltered first page is rendered on the server; a tag filter is
+    // applied in the browser.
+    const initialData = searchParams?.tags ? undefined : await getBlogs(locale, country);
     return (
         <main className="min-h-screen pt-20">
-           <BlogListing/>
+           <BlogListing initialData={initialData} />
         </main>
     )
 }

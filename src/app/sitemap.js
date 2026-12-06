@@ -1,7 +1,8 @@
 // app/sitemap/[id]/route.js
 import { escape } from "lodash";
 import { TAG_ARCHIVES, MIN_TAG_PRODUCTS } from "@/config/tagArchives";
-import { getTagProducts } from "@/lib/getHome";
+import { getBlogs, getTagProducts } from "@/lib/getHome";
+import { hasArabic } from "@/lib/seo";
 
 export async function generateSitemaps() {
   return [
@@ -135,6 +136,30 @@ export default async function sitemap({ id }) {
         priority: 0.7,
       });
     });
+
+    // Blog posts: the backend feed lists /blogs but not the posts themselves.
+    // A post written in one language only is listed for that language (its
+    // other-language address points back to it as canonical).
+    try {
+      const MAX_BLOG_PAGES = 5;
+      for (let page = 1; page <= MAX_BLOG_PAGES; page++) {
+        const blogs = (await getBlogs(locale, country, page))?.results?.blogs;
+        (blogs?.data || [])
+          .filter((post) => post?.slug && !post.slug.includes('/'))
+          .filter((post) => hasArabic(post.title) === (locale === 'ar'))
+          .forEach((post) => {
+            entries.push({
+              url: `https://www.ikkxa.com/${locale}-${country}/blogs/${encodeURI(post.slug)}`,
+              lastModified: new Date().toISOString(),
+              changeFrequency: 'monthly',
+              priority: 0.5,
+            });
+          });
+        if (!blogs || page >= (blogs.total_pages || 1)) break;
+      }
+    } catch (error) {
+      console.error('Error adding blog posts to sitemap:', error);
+    }
 
     return entries;
 

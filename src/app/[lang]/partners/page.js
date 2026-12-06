@@ -1,29 +1,38 @@
-import { getGlobal, getStoreDetail } from "@/lib/getHome";
-import ContactAddress from "@/widgets/ContactAddress";
-import ContactBanner from "@/widgets/ContactBanner";
-import ContactForm from "@/widgets/ContactForm";
 import PartnersWidget from "@/widgets/PartnersWidget";
-export async function generateMetadata() {
-    return {
-      title: "Contact Us",
-      description:
-        "Search for Jalabiyas, abayas, lehengas, baby products and more on ikkxa",
-      robots: {
-        index: true,
-        follow: true,
-      },
-    };
-  }
-  
-  
+import { pageAlternates, SITE_URL } from "@/lib/seo";
 
-export default async function ContactPage({params: {lang}}) {
-  const [locale, country] = lang.split('-');
-  // const data = await getGlobal(locale, country);
-  // const dataAddress = await getStoreDetail(locale, country);
-    return (
-        <main  className=" pt-[60px] lg:pt-20">
-          <PartnersWidget/>
-        </main>
-    )
+const COPY = {
+  en: {
+    title: "Our Partners | Retail & Marketplace Partners - IKKXA",
+    description:
+      "Meet IKKXA's retail and marketplace partners, including Amazon, Noon, Namshi, 6th Street, Centrepoint, Trendyol and more.",
+  },
+  ar: {
+    title: "شركاؤنا من المتاجر والمنصات | IKKXA",
+    description:
+      "تعرّفي على شركاء IKKXA من المتاجر والمنصات الإلكترونية، ومنهم أمازون ونون ونمشي و6th Street وسنتربوينت وترينديول وغيرها.",
+  },
+};
+
+export async function generateMetadata({ params: { lang } }) {
+  const { title, description } = COPY[lang.split("-")[0]] || COPY.en;
+  return {
+    title,
+    description,
+    metadataBase: new URL(SITE_URL),
+    alternates: pageAlternates(lang, "/partners"),
+    openGraph: { title, description, url: `${SITE_URL}/${lang}/partners`, siteName: "IKKXA", type: "website" },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
+export default async function PartnersPage({ params: { lang } }) {
+  return (
+    <main className=" pt-[60px] lg:pt-20">
+      <PartnersWidget locale={lang.split("-")[0]} />
+    </main>
+  );
 }

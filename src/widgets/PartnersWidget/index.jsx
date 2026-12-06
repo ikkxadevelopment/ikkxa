@@ -1,6 +1,12 @@
 import Image from "@/components/Image/image";
 
-export default function PartnersWidget() {
+const COPY = {
+  en: { eyebrow: "Partners", heading: "Our Partners" },
+  ar: { eyebrow: "الشركاء", heading: "شركاؤنا" },
+};
+
+export default function PartnersWidget({ locale = "en" }) {
+  const copy = COPY[locale] || COPY.en;
   const partners = [
     { id: 1, name: "6th Street", logo: "/images/partners/6th.png" },
     { id: 2, name: "Amazon", logo: "/images/partners/amazon.png" },
@@ -18,12 +24,13 @@ export default function PartnersWidget() {
       <div className="max-w-7xl mx-auto px-6">
 
         {/* Title */}
-      <h2 className="text-sm font-semibold text-[#d29e82] mb-1 text-center">
-            Partners
-          </h2>
-          <h3 className="text-2xl lg:text-4xl font-semibold  mb-12 text-center">
-          Our Partners
-          </h3>
+        {/* The page's one main heading; the small label above it is not a heading. */}
+        <p className="text-sm font-semibold text-[#d29e82] mb-1 text-center">
+          {copy.eyebrow}
+        </p>
+        <h1 className="text-2xl lg:text-4xl font-semibold  mb-12 text-center">
+          {copy.heading}
+        </h1>
 
         {/* Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6">

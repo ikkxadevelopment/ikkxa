@@ -125,9 +125,11 @@ const strapiFetch = async (slug, urlParamsObject, options, country) => {
         !fetchOptions.headers?.Authorization;
 
     const init = { ...fetchOptions, headers };
+    // `cache: "no-store"` asks for the backend's answer right now (used to
+    // tell "backend down" from "not found"), so it skips the edge cache too.
     const res = !isPublicGet
         ? await fetch(url, init)
-        : edgeCache
+        : edgeCache && fetchOptions.cache !== "no-store"
             ? await fetchEdgeCached(url, headers)
             : await fetchWithRetry(url, init);
 

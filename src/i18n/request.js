@@ -30,6 +30,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   if (!routing.locales.includes(locale)) notFound();
   const currentLocale = locale?.split(",")[0]?.split("-")[0]
   return {
+    locale,
     messages: (
       await (currentLocale === 'en'
         ? // When using Turbopack, this will enable HMR for `en`

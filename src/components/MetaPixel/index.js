@@ -1,9 +1,13 @@
 'use client';
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 
-export default function MetaPixel({ advancedMatching = {} }) {
+// Reports a page view when the address changes. On its own, inside
+// <Suspense>, because useSearchParams() makes whatever contains it wait for
+// the browser on pages that are cached whole; this part renders nothing, so
+// nothing is lost from the page's HTML.
+function PageViewTracker() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
@@ -13,6 +17,10 @@ export default function MetaPixel({ advancedMatching = {} }) {
         }
     }, [pathname, searchParams]);
 
+    return null;
+}
+
+export default function MetaPixel({ advancedMatching = {} }) {
     const FB_PIXEL_ID = "851173184222165";
 
     // Convert advanced matching object to string for script injection
@@ -61,6 +69,9 @@ export default function MetaPixel({ advancedMatching = {} }) {
                 }}
             />
             {/* End Meta Pixel Code */}
+            <Suspense fallback={null}>
+                <PageViewTracker />
+            </Suspense>
         </>
     );
 }

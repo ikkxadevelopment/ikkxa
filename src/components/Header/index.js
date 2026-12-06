@@ -38,7 +38,6 @@ import { fetcherWithToken } from "@/utils/fetcher";
 import { useCartFetcher } from "./useCartFetcher";
 import { Link } from "@/i18n/routing";
 import {
-  useSearchParams,
   useParams,
   usePathname,
   useRouter,
@@ -53,7 +52,6 @@ export default function Header({ data, menu }) {
   const t = useTranslations("Index");
   const session = useSession();
   const pathname = usePathname();
-  const search = useSearchParams();
   const router = useRouter();
   const authToken = session?.data?.accessToken;
   const isLogined = session?.status === "authenticated";

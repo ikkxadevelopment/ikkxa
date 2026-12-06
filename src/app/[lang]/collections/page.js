@@ -1,5 +1,9 @@
 import { TAG_ARCHIVES, getTagArchive } from "@/config/tagArchives";
 import { Link } from "@/i18n/routing";
+import { builtOnFirstVisit } from "@/lib/pageLife";
+import { setRequestLocale } from "next-intl/server";
+
+export const generateStaticParams = builtOnFirstVisit;
 
 export async function generateMetadata({ params: { lang } }) {
   const [locale, country] = lang.split("-");
@@ -22,7 +26,8 @@ export async function generateMetadata({ params: { lang } }) {
 
 // Taxonomy hub (DEV-00 / DEV-10) — SSR list of every curated, indexable tag
 // archive so crawlers and shoppers can reach them from one place.
-export default function CollectionsHub() {
+export default function CollectionsHub({ params: { lang } }) {
+  setRequestLocale(lang);
   const slugs = Object.keys(TAG_ARCHIVES);
 
   return (

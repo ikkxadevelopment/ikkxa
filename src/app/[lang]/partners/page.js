@@ -1,5 +1,9 @@
 import PartnersWidget from "@/widgets/PartnersWidget";
 import { pageAlternates, SITE_URL } from "@/lib/seo";
+import { builtOnFirstVisit } from "@/lib/pageLife";
+import { setRequestLocale } from "next-intl/server";
+
+export const generateStaticParams = builtOnFirstVisit;
 
 const COPY = {
   en: {
@@ -30,6 +34,7 @@ export async function generateMetadata({ params: { lang } }) {
 }
 
 export default async function PartnersPage({ params: { lang } }) {
+  setRequestLocale(lang);
   return (
     <main className=" pt-[60px] lg:pt-20">
       <PartnersWidget locale={lang.split("-")[0]} />

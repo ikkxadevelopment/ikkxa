@@ -2,6 +2,10 @@ import WidgetBlocks from "@/components/WidgetBlocks";
 import { getHomeProducts } from "@/lib/getHome";
 import { getMetaData } from "@/lib/getMetaData";
 import { fitsLocale, SITE_URL } from "@/lib/seo";
+import { builtOnFirstVisit, keepPageBriefly } from "@/lib/pageLife";
+import { setRequestLocale } from "next-intl/server";
+
+export const generateStaticParams = builtOnFirstVisit;
 
 const HOME_COPY = {
   SA: {
@@ -91,8 +95,11 @@ export async function generateMetadata({ params: { lang } }) {
 
 export default async function Home({ params: { lang } }) {
   // const categories  =  await getCategories()
+  setRequestLocale(lang);
   const [locale, country] = lang.split("-");
   const products = await getHomeProducts(locale, country);
+  // An empty homepage (backend blocked, no stored copy) must not stay cached.
+  if (!products) await keepPageBriefly();
 
   const jsonLd = [
     {

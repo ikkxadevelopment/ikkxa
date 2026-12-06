@@ -4,13 +4,14 @@ import Header from "@/components/Header";
 import GlobalProviders from "@/components/GlobalProviders";
 import Footer from "@/components/Footer";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 import { Toaster } from "@/components/ui/toaster";
 import { getFooter, getGlobal, getMenuData } from "@/lib/getHome";
 import { GoogleTagManager } from '@next/third-parties/google'
 import { Analytics } from '@vercel/analytics/next';
 import MetaPixel from "@/components/MetaPixel";
 import { SITE_DEFAULTS, SITE_URL } from "@/lib/seo";
+import { keepPageBriefly } from "@/lib/pageLife";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -44,6 +45,9 @@ export default async function RootLayout({
   modal,
   params: { session, lang, ...params },
 }) {
+  // Tells next-intl the language from the address. Without it next-intl reads
+  // a request header, which forces every page to be rebuilt on every visit.
+  setRequestLocale(lang);
   const [locale, country] = lang.split('-');
   // Independent of each other: fetch together, not one after another.
   const [messages, data, footerData, menuData] = await Promise.all([
@@ -52,6 +56,8 @@ export default async function RootLayout({
     getFooter(locale, country),
     getMenuData(locale, country),
   ]);
+  // A page built without its header or footer data must not stay cached.
+  if (!data || !footerData || !menuData) await keepPageBriefly();
   const direction = locale === "ar" ? "rtl" : "ltr";
 
 

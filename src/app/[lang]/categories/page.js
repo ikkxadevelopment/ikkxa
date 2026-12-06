@@ -3,6 +3,10 @@ import CategoriesWidget from "@/components/CategoriesWidget";
 import { getAllCategories } from "@/lib/getHome";
 import { getMetaData } from "@/lib/getMetaData";
 import { fitsLocale, pageAlternates, SITE_URL } from "@/lib/seo";
+import { builtOnFirstVisit, keepPageBriefly } from "@/lib/pageLife";
+import { setRequestLocale } from "next-intl/server";
+
+export const generateStaticParams = builtOnFirstVisit;
 
 const COPY = {
   en: {
@@ -41,8 +45,10 @@ export async function generateMetadata({params: {lang}}) {
   
 
 export default async function ProductsPage({params: {lang}}) {
+    setRequestLocale(lang);
     const [locale, country] = lang.split('-');
     const data = await getAllCategories(locale, country);
+    if (!data) await keepPageBriefly();
     return (
         <main className="py-16 lg:pt-[70px]">
            <CategoriesWidget data={data}/>

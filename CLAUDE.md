@@ -63,6 +63,29 @@ setup and are not used by the Workers deployments.
 - Videos: Cloudflare's edge adds HTTP range support for static assets automatically. `wrangler pages
   dev` locally may return `200` instead of `206` for range requests — that's a local-emulation quirk.
 
+- **`ENOENT … .next/export-detail.json` during the OpenNext build** means a page's traced file list
+  pulled in the project folder (`.git` included). Cause seen so far: a template string in a page
+  file that looks like a file path to Next's file tracer, e.g. `` `/${l}-${country}${path}` `` where
+  `path` is a local `"/blogs/" + slug`. Build such strings in a helper that takes the parts as
+  parameters (`localeLinks` in `src/lib/seo.js`). Plain `next build` only prints a
+  "Failed to copy traced files" warning, so run the OpenNext build before pushing page changes.
+
+## Whole-page caching (Vercel / Node only)
+
+- Home, product, CMS, contact, partners, `/categories` and `/collections` pages export
+  `generateStaticParams = builtOnFirstVisit` (`src/lib/pageLife.js`): each address is built on its
+  first visit, then served from the page cache and refreshed in the background (60 s for products,
+  300 s otherwise — the shortest `revalidate` of the page's fetches). Nothing is built at deploy time.
+- Requirements for such a page: call `setRequestLocale(lang)` at the top (the layout does too), no
+  `searchParams`, no `cache: "no-store"` fetch, and any `useSearchParams()` in its client tree sits
+  inside `<Suspense>` (otherwise that part is missing from the HTML).
+- A page built while the backend was blocked calls `keepPageBriefly()` so the incomplete copy lives
+  15 s, not minutes.
+- **Off on Cloudflare**: `next.config.js` sets `WHOLE_PAGE_CACHE` to empty when OpenNext runs the
+  build (`NEXT_PRIVATE_STANDALONE`), because `open-next.config.ts` configures no `incrementalCache`;
+  there these pages are built per visit, as before. Pages that read `?page=`/filters (category,
+  collection, search, blog list) are always built per visit.
+
 ## Build / verify locally
 ```
 WORKERS_CI_BRANCH=development npx opennextjs-cloudflare build   # dev build (test backend)

@@ -3,6 +3,10 @@ import { getSingleProduct } from "@/lib/getHome";
 import ProductDetail from "@/widgets/ProductDetail";
 import { notFound } from "next/navigation";
 import { htmlExcerpt, productSeo, SITE_URL } from "@/lib/seo";
+import { builtOnFirstVisit } from "@/lib/pageLife";
+import { setRequestLocale } from "next-intl/server";
+
+export const generateStaticParams = builtOnFirstVisit;
 
 // generateMetadata and the page need the same product. Share one lookup per
 // request, so a blocked backend is retried once, not once per caller.
@@ -59,6 +63,7 @@ export async function generateMetadata({ params: { product, lang } }) {
 }
 
 export default async function ProductDetailPage({ params: { product, lang } }) {
+  setRequestLocale(lang);
   const [locale, country] = lang.split("-");
 
   const data = await loadProduct(product, locale, country);

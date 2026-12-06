@@ -3,6 +3,10 @@ import { getCms } from "@/lib/getHome";
 import { htmlExcerpt, pageAlternates, SITE_URL } from "@/lib/seo";
 import ContentPage from "@/widgets/ContentPage";
 import { notFound } from "next/navigation";
+import { builtOnFirstVisit } from "@/lib/pageLife";
+import { setRequestLocale } from "next-intl/server";
+
+export const generateStaticParams = builtOnFirstVisit;
 
 // generateMetadata and the page both need the CMS page; fetch it once per request.
 const loadCms = cache((cms, locale, country) => getCms(cms, locale, country));
@@ -33,6 +37,7 @@ export async function generateMetadata({ params: { cms, lang } }) {
 }
 
 export default async function CmsPage({ params: { cms, lang } }) {
+    setRequestLocale(lang);
     const [locale, country] = lang.split("-");
     const data = await loadCms(cms, locale, country);
     if (!data) {

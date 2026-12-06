@@ -113,7 +113,9 @@ export async function getStoreDetail(lang, country) {
   const url = `${STORE_DATA}${lang}`;
   
   const urlParamsObject = null;
-  const data = await strapiFetch(url, urlParamsObject, options, country);
+  // Returns undefined when the backend has no store list ("No data found");
+  // throws when the backend is blocked, so the two can be told apart.
+  const data = await strapiFetch(url, urlParamsObject, { ...options, throwOnBlocked: true }, country);
   return data;
 }
 

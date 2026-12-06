@@ -59,6 +59,16 @@ const nextConfig = {
         // and src/app/api/auth/[...nextauth]/route.js (getBaseUrlFromLocale).
         NEXT_PUBLIC_API_BASE_URL_AE: process.env.NEXT_PUBLIC_API_BASE_URL_AE || (isDevPages ? TEST_API : 'https://uae.ikkxa.com/web-api/'),
         NEXT_PUBLIC_API_BASE_URL_SA: process.env.NEXT_PUBLIC_API_BASE_URL_SA || (isDevPages ? TEST_API : 'https://ksa.ikkxa.com/web-api/'),
+        // Pages that are cached whole (src/lib/pageLife.js) need somewhere to
+        // be kept. Vercel and a Node server (`next start`) have that. The
+        // Cloudflare build does not (open-next.config.ts sets no
+        // incrementalCache): there such a page would still be built on every
+        // visit, and twice over, because Next renders a page two times when
+        // it builds it for the cache. So on Cloudflare these pages stay
+        // "built per visit", as before. OpenNext marks its inner `next build`
+        // with NEXT_PRIVATE_STANDALONE. If an incrementalCache is configured
+        // for Cloudflare one day, remove this condition.
+        WHOLE_PAGE_CACHE: process.env.NEXT_PRIVATE_STANDALONE === 'true' ? '' : '1',
         // NEXT_PUBLIC_MOYASAR_PUBLIC_API_KEY and NEXT_PUBLIC_MOYASAR_SECRET_API_KEY
         // use pk_live_/sk_live_ prefixes that trigger GitHub push-protection.
         // They are set as encrypted Secrets in the Cloudflare Pages dashboard

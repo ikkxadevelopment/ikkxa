@@ -37,6 +37,13 @@ const RETRY_DELAYS_MS = [300, 800];
 // found") are not, and must never be answered from the stale copy.
 const isBlocked = (status) => status === 403 || status === 429 || status >= 500;
 
+// A 500 with a JSON body is the backend application failing on that record
+// (for example a product whose data is incomplete): it fails the same way
+// every time and takes seconds to do so. It is still reported as "backend
+// unavailable" — never as "not found" — but asking again only adds load.
+const isAppError = (res) =>
+    res.status === 500 && (res.headers.get("content-type") || "").includes("application/json");
+
 const fetchWithRetry = async (url, init) => {
     let res;
     for (let attempt = 0; ; attempt++) {
@@ -54,7 +61,7 @@ const fetchWithRetry = async (url, init) => {
             if (typeof error?.digest === "string") throw error;
             res = new Response(null, { status: 503 });
         }
-        if (!isBlocked(res.status) || attempt >= RETRY_DELAYS_MS.length) return res;
+        if (!isBlocked(res.status) || isAppError(res) || attempt >= RETRY_DELAYS_MS.length) return res;
         await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
     }
 };

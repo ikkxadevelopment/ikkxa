@@ -11,9 +11,10 @@ export default function CategoriesWidget({ data }) {
   return (
     <section className="py-6 lg:py-12 bg-[#F8F8F8]">
       <div className="container">
-        <h3 className=" text-black text-base lg:text-2xl font-semibold leading-normal mb-6">
+        {/* The page's main heading. */}
+        <h1 className=" text-black text-base lg:text-2xl font-semibold leading-normal mb-6">
           {t('AllCategories')}
-        </h3>
+        </h1>
 
         <div className="lg:grid lg:grid-cols-2 2xl:grid-cols-2 gap-5 hidden">
           {data?.results?.categories?.map((item, i) => {

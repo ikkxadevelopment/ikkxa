@@ -55,12 +55,13 @@ export default function ContactBanner({data}) {
 <div>
   
         <div className="max-w-[500px]  mx-auto">
-          <h2 className="text-sm font-semibold text-[#d29e82] mb-1">
+          {/* "Contact Us" is the page's main heading; the line under it a sub-heading. */}
+          <h1 className="text-sm font-semibold text-[#d29e82] mb-1">
             {t('ContactUs')}
-          </h2>
-          <h3 className="text-2xl lg:text-4xl font-semibold  mb-3">
+          </h1>
+          <h2 className="text-2xl lg:text-4xl font-semibold  mb-3">
           {t('LovetoHere')}
-          </h3>
+          </h2>
           <p className="text-sm mb-8 text-black/70">
             {t('WeHaveStoresAroundTheWorld')}
           </p>

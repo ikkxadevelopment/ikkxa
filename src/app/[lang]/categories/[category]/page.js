@@ -1,15 +1,29 @@
+import { cache } from "react";
 import { getCategoryProducts } from "@/lib/getHome";
 import { getMetaData } from "@/lib/getMetaData";
 import Products from "@/widgets/Products";
-import { humanizeSlug, SITE_URL } from "@/lib/seo";
+import { hasArabic, humanizeSlug, SITE_URL } from "@/lib/seo";
+
+// generateMetadata (for the category's name) and the page (for its products)
+// share one listing lookup per request.
+const loadListing = cache((slug, locale, country, page) =>
+  getCategoryProducts({ slug, lang: locale, country, page })
+);
+
+// The category's name in the page's language, from the listing ("جلابيات" on
+// Arabic pages). Falls back to the readable form of the address when the
+// backend is unavailable or the Arabic record still holds an English name.
+const categoryName = (listing, category, locale) => {
+  const name = listing?.results?.title;
+  return name && (locale !== "ar" || hasArabic(name)) ? name : humanizeSlug(category);
+};
 
 // Category title/description: the SEO tool's values when they are real
 // (e.g. UAE Abayas had just "abayas"; many reuse one generic description),
 // otherwise a descriptive, localized fallback.
 const GENERIC_DESC = /search for jalabiyas, abayas/i;
-function categorySeo(msg, category, lang) {
+function categorySeo(msg, name, lang) {
   const [locale, country] = lang.split("-");
-  const name = humanizeSlug(category);
   const ar = locale === "ar";
   const region = ar ? (country === "AE" ? "الإمارات" : "السعودية") : country === "AE" ? "the UAE" : "Saudi Arabia";
   const delivery = ar
@@ -34,9 +48,12 @@ const pageNumber = (searchParams) => Math.max(1, parseInt(searchParams?.page, 10
 
 export async function generateMetadata({ params: { lang, category }, searchParams }) {
   const page = pageNumber(searchParams);
-  const country = lang.split("-")[1];
-  const seoData = await getMetaData(`${lang}/categories/${category}`);
-  const { title, description } = categorySeo(seoData?.message, category, lang);
+  const [locale, country] = lang.split("-");
+  const [seoData, listing] = await Promise.all([
+    getMetaData(`${lang}/categories/${category}`),
+    loadListing(category, locale, country, page),
+  ]);
+  const { title, description } = categorySeo(seoData?.message, categoryName(listing, category, locale), lang);
   return {
     title: `${title}${page > 1 ? ` - ${lang.startsWith("ar") ? "صفحة" : "Page"} ${page}` : ""}`,
     description,
@@ -70,16 +87,15 @@ export default async function CategorySingle({ params: { lang, category }, searc
   const hasFilters = ["sort", "priceMin", "priceMax", "product_category", "sub_category", "type"].some(
     (k) => searchParams?.[k] !== undefined
   );
-  const initialData = hasFilters
-    ? undefined
-    : await getCategoryProducts({ slug: category, lang: locale, country, page });
+  const listing = await loadListing(category, locale, country, page);
+  const initialData = hasFilters ? undefined : listing;
   // Same lookup as generateMetadata — getMetaData is memoised per request, so
   // this does not cost a second network round-trip.
   const seoData = await getMetaData(`${lang}/categories/${category}`);
   const msg = seoData?.message || {};
 
   // SSR H1 — indexable, unique per category × locale (DEV-08).
-  const heading = msg.h1 || msg.tittle || humanizeSlug(category);
+  const heading = msg.h1 || msg.tittle || categoryName(listing, category, locale);
 
   // 150–300-word intro copy. Prefer an authored rich-text/body field from the
   // SEO tool; fall back to the meta description so the block is never empty.

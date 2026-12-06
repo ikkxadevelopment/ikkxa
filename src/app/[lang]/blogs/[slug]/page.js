@@ -4,7 +4,7 @@ import DetailWidget from "@/widgets/DetailWidget";
 import { BLOG } from "@/constants/apiRoutes";
 import { getBlog } from "@/lib/getHome";
 import strapiFetch from "@/utils/strapiFetch";
-import { fitsLocale, htmlExcerpt, SITE_DEFAULTS, SITE_URL } from "@/lib/seo";
+import { fitsLocale, htmlExcerpt, localeLinks, SITE_DEFAULTS, SITE_URL } from "@/lib/seo";
 
 // generateMetadata and the page need the same post: one lookup per request.
 const loadBlog = cache((slug, locale, country) => getBlog(slug, locale, country));
@@ -57,10 +57,7 @@ export async function generateMetadata({ params: { slug, lang } }) {
   // and only the languages the post really exists in are listed as alternates.
   const canonical = `${SITE_URL}/${post.contentLang}-${country}${path}`;
   const available = post.languages.filter((l) => l === "en" || l === "ar");
-  const languages = Object.fromEntries(available.map((l) => [`${l}-${country}`, `/${l}-${country}${path}`]));
-  if (available.length) {
-    languages["x-default"] = `/${available.includes("en") ? "en" : available[0]}-${country}${path}`;
-  }
+  const languages = localeLinks(available, country, path);
   const image = blog.banner_img || blog.thumbnail;
 
   return {

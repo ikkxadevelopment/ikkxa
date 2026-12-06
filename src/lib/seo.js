@@ -31,6 +31,24 @@ export function pageAlternates(lang, path = "") {
   };
 }
 
+// hreflang links for a page that exists only in some languages (blog posts),
+// e.g. localeLinks(["ar"], "SA", "/blogs/x"). "x-default" is English when the
+// page has an English version, otherwise its first language.
+//
+// Keep this here, with `path` as a parameter. Written inline in a page file
+// with a path the build can partly read ("/blogs/" + slug), the string
+// `/${l}-${country}${path}` looks like a file path to Next's file tracer,
+// which then lists half the project folder (.git included) as files the page
+// needs, and the Cloudflare (OpenNext) build fails on a missing
+// .next/export-detail.json.
+export function localeLinks(locales, country, path = "") {
+  const links = Object.fromEntries(locales.map((l) => [`${l}-${country}`, `/${l}-${country}${path}`]));
+  if (locales.length) {
+    links["x-default"] = `/${locales.includes("en") ? "en" : locales[0]}-${country}${path}`;
+  }
+  return links;
+}
+
 // Plain-text excerpt of CMS HTML, cut on a word boundary, for meta descriptions.
 export function htmlExcerpt(html, max = 155) {
   if (!html || typeof html !== "string") return "";
